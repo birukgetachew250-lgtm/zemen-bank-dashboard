@@ -766,69 +766,6 @@ function CustomerDetailsPageContent({ customerId }: { customerId: string }) {
                   value={<Badge variant="secondary">{customer.channel}</Badge>}
                 />
               </div>
-
-              <Separator />
-
-              {/* 5.1 MFA Enabled Toggle & Active MFA Channel Selector */}
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-muted/20 p-5 sm:flex-row sm:items-center">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Label htmlFor="customer-mfa-toggle" className="text-base font-bold">
-                      Multi-Factor Authentication (MFA Enabled)
-                    </Label>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        isMfaEnabled
-                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                      )}
-                    >
-                      {isMfaEnabled ? 'Enabled' : 'Disabled'}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Active MFA Channel:{' '}
-                    <span className="font-semibold text-foreground">
-                      {MFA_CHANNEL_LABELS[customer.signUp2FA] ||
-                        customer.signUp2FA ||
-                        'None'}
-                    </span>
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  {isMfaEnabled && (
-                    <Select
-                      value={activeMfaChannelCode}
-                      onValueChange={(val) => handleMfaToggle(true, val)}
-                      disabled={mfaSaving}
-                    >
-                      <SelectTrigger className="h-9 w-52 text-xs">
-                        <SelectValue placeholder="Select MFA Channel" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="SMSOTP">SMS OTP</SelectItem>
-                        <SelectItem value="GAUTH">Authenticator App (TOTP)</SelectItem>
-                        <SelectItem value="EMAILOTP">Email OTP</SelectItem>
-                        <SelectItem value="SQ">Security Question</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-
-                  <div className="flex items-center gap-2">
-                    {mfaSaving && (
-                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                    )}
-                    <Switch
-                      id="customer-mfa-toggle"
-                      checked={isMfaEnabled}
-                      onCheckedChange={(checked) => handleMfaToggle(checked)}
-                      disabled={mfaSaving}
-                    />
-                  </div>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </TabsContent>

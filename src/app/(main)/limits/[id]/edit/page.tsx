@@ -70,6 +70,14 @@ async function getServiceOptions(): Promise<DropdownItem[]> {
         SELECT DISTINCT "ServiceName" as "Name"
         FROM "LIMIT_CHARGE_MODULE"."LimitRuleServices"
         WHERE "ServiceName" IS NOT NULL
+        UNION
+        SELECT DISTINCT "ServiceName" as "Name"
+        FROM "LIMIT_CHARGE_MODULE"."ChargeRules"
+        WHERE "ServiceName" IS NOT NULL
+        UNION
+        SELECT DISTINCT "ServiceName" as "Name"
+        FROM "LIMIT_CHARGE_MODULE"."ExceptionalLimits"
+        WHERE "ServiceName" IS NOT NULL
         ORDER BY "Name"
       `
     );

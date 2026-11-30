@@ -70,6 +70,8 @@ export function LimitRuleFormClient({
   const router = useRouter();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
+  const [availableServices, setAvailableServices] = useState<DropdownItem[]>(serviceOptions);
+  const [customServiceInput, setCustomServiceInput] = useState("");
   const [ruleData, setRuleData] = useState<LimitRuleFormData>(() => {
     if (initialData) {
       return {
@@ -121,6 +123,26 @@ export function LimitRuleFormClient({
       ...prev,
       limits: prev.limits.filter((_, i) => i !== index),
     }));
+  };
+
+  const handleAddCustomService = () => {
+    const cleaned = customServiceInput.trim().toUpperCase().replace(/\s+/g, "_");
+    if (!cleaned) return;
+
+    setAvailableServices((prev) => {
+      if (prev.some((s) => s.name.toUpperCase() === cleaned)) return prev;
+      return [...prev, { id: cleaned, name: cleaned }];
+    });
+
+    setRuleData((prev) => {
+      if (prev.serviceNames.includes(cleaned)) return prev;
+      return {
+        ...prev,
+        serviceNames: [...prev.serviceNames, cleaned],
+      };
+    });
+
+    setCustomServiceInput("");
   };
 
   const handleSave = async () => {
@@ -252,6 +274,7 @@ export function LimitRuleFormClient({
               setRuleData((prev) => ({
                 ...prev,
                 limitAggregationType: value,
+                isGlobal: value === "SERVICE_GROUP" ? false : prev.isGlobal,
                 serviceName: value === "PER_SERVICE" ? prev.serviceName : "",
                 serviceNames: value === "SERVICE_GROUP" ? prev.serviceNames : [],
               }))
@@ -280,15 +303,43 @@ export function LimitRuleFormClient({
         ) : (
           <div className="grid grid-cols-4 items-start gap-4">
             <Label className="text-right pt-2">Services</Label>
-            <div className="col-span-3">
+            <div className="col-span-3 space-y-2">
               <MultiSelectSearch
-                options={serviceOptions.map((service) => ({ id: service.name, label: service.name }))}
+                options={availableServices.map((service) => ({ id: service.name, label: service.name }))}
                 selectedIds={ruleData.serviceNames}
                 onChange={(ids) => setRuleData((prev) => ({ ...prev, serviceNames: ids }))}
                 placeholder="Select group services"
                 searchPlaceholder="Search services..."
                 emptyText="No services found."
               />
+              <div className="flex items-center gap-2">
+                <Input
+                  value={customServiceInput}
+                  onChange={(e) => setCustomServiceInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddCustomService();
+                    }
+                  }}
+                  placeholder="Add new service name to group (e.g. IPS_TRANSFER, OTHER_BANK)..."
+                  className="h-9 text-xs font-mono"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleAddCustomService}
+                  disabled={!customServiceInput.trim()}
+                  className="shrink-0 h-9"
+                >
+                  <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
+                  Add to List
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Selected services are saved to <code className="font-mono">LIMIT_CHARGE_MODULE.LimitRuleServices</code> and automatically appear in future dropdowns.
+              </p>
             </div>
           </div>
         )}
@@ -308,11 +359,16 @@ export function LimitRuleFormClient({
           <div className="col-span-3">
             <input
               type="checkbox"
-              checked={ruleData.isGlobal}
+              checked={ruleData.limitAggregationType === "SERVICE_GROUP" ? false : ruleData.isGlobal}
+              disabled={ruleData.limitAggregationType === "SERVICE_GROUP"}
               onChange={(e) => setRuleData((prev) => ({ ...prev, isGlobal: e.target.checked }))}
-              className="h-4 w-4"
+              className="h-4 w-4 disabled:opacity-50"
             />
-            <span className="ml-2 text-sm text-muted-foreground">Apply globally</span>
+            <span className="ml-2 text-sm text-muted-foreground">
+              {ruleData.limitAggregationType === "SERVICE_GROUP"
+                ? "Disabled for SERVICE_GROUP (C# engine evaluates SERVICE_GROUP rules under non-global rules)"
+                : "Apply globally across all services"}
+            </span>
           </div>
         </div>
 

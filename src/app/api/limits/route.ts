@@ -166,6 +166,7 @@ export async function POST(req: Request) {
     const resolvedCategoryIds = normalizeCategoryIds(categoryIds, categoryId);
     const resolvedAggregationType = limitAggregationType === 'SERVICE_GROUP' ? 'SERVICE_GROUP' : 'PER_SERVICE';
     const resolvedServiceNames = resolvedAggregationType === 'SERVICE_GROUP' ? normalizeServiceNames(serviceNames) : [];
+    const resolvedIsGlobal = resolvedAggregationType === 'SERVICE_GROUP' ? 0 : (isGlobal ? 1 : 0);
     const limitRuleId = crypto.randomUUID();
 
     const ruleQuery = `
@@ -174,7 +175,7 @@ export async function POST(req: Request) {
       )
       VALUES (
         :Id, :CustomerCategoryId, :TransactionTypeId, :ServiceName, :LimitAggregationType, :IsGlobal, :Currency,
-        CASE WHEN :EffectiveFrom IS NOT NULL THEN TO_TIMESTAMP(:EffectiveFrom, 'YYYY-MM-DD"T"HH24:MI') ELSE NULL END,
+        CASE WHEN :EffectiveFrom IS NOT NULL THEN TO_TIMESTAMP(:EffectiveFrom, 'YYYY-MM-DD"T"HH24:MI') ELSE SYS_EXTRACT_UTC(SYSTIMESTAMP) END,
         CASE WHEN :EffectiveTo IS NOT NULL THEN TO_TIMESTAMP(:EffectiveTo, 'YYYY-MM-DD"T"HH24:MI') ELSE NULL END,
         :PerTransactionLimit, 1, SYSTIMESTAMP, SUBSTR(RAWTOHEX(SYS_GUID()), 1, 8)
       )
@@ -186,7 +187,7 @@ export async function POST(req: Request) {
       TransactionTypeId: transactionTypeId || null,
       ServiceName: resolvedAggregationType === 'PER_SERVICE' ? serviceName || null : null,
       LimitAggregationType: resolvedAggregationType,
-      IsGlobal: isGlobal ? 1 : 0,
+      IsGlobal: resolvedIsGlobal,
       Currency: currency || 'ETB',
       EffectiveFrom: parseDateTime(effectiveFrom),
       EffectiveTo: parseDateTime(effectiveTo),
@@ -264,6 +265,7 @@ export async function PUT(req: Request) {
     const resolvedCategoryIds = normalizeCategoryIds(categoryIds, categoryId);
     const resolvedAggregationType = limitAggregationType === 'SERVICE_GROUP' ? 'SERVICE_GROUP' : 'PER_SERVICE';
     const resolvedServiceNames = resolvedAggregationType === 'SERVICE_GROUP' ? normalizeServiceNames(serviceNames) : [];
+    const resolvedIsGlobal = resolvedAggregationType === 'SERVICE_GROUP' ? 0 : (isGlobal ? 1 : 0);
 
     const ruleQuery = `
       UPDATE ${TABLE} SET
@@ -273,7 +275,7 @@ export async function PUT(req: Request) {
         "LimitAggregationType" = :LimitAggregationType,
         "IsGlobal" = :IsGlobal,
         "Currency" = :Currency,
-        "EffectiveFrom" = CASE WHEN :EffectiveFrom IS NOT NULL THEN TO_TIMESTAMP(:EffectiveFrom, 'YYYY-MM-DD"T"HH24:MI') ELSE NULL END,
+        "EffectiveFrom" = CASE WHEN :EffectiveFrom IS NOT NULL THEN TO_TIMESTAMP(:EffectiveFrom, 'YYYY-MM-DD"T"HH24:MI') ELSE COALESCE("EffectiveFrom", SYS_EXTRACT_UTC(SYSTIMESTAMP)) END,
         "EffectiveTo" = CASE WHEN :EffectiveTo IS NOT NULL THEN TO_TIMESTAMP(:EffectiveTo, 'YYYY-MM-DD"T"HH24:MI') ELSE NULL END,
         "PerTransactionLimit" = :PerTransactionLimit,
         "UpdateDate" = SYSTIMESTAMP
@@ -285,7 +287,7 @@ export async function PUT(req: Request) {
       TransactionTypeId: transactionTypeId || null,
       ServiceName: resolvedAggregationType === 'PER_SERVICE' ? serviceName || null : null,
       LimitAggregationType: resolvedAggregationType,
-      IsGlobal: isGlobal ? 1 : 0,
+      IsGlobal: resolvedIsGlobal,
       Currency: currency || 'ETB',
       EffectiveFrom: parseDateTime(effectiveFrom),
       EffectiveTo: parseDateTime(effectiveTo),
